@@ -5,7 +5,7 @@
 The official package registry for [Glimt](https://github.com/laiiioo/glimt). It lists assets,
 plugins, shaders, templates and behaviours that install into any Glimt project.
 
-**Index:** `https://laiiioo.github.io/glimt-registry/index.json`
+**Browse:** [laiiioo.github.io/glimt-registry](https://laiiioo.github.io/glimt-registry/) · **Index:** `https://laiiioo.github.io/glimt-registry/index.json`
 
 ## Installing packages
 
@@ -30,7 +30,8 @@ and open a pull request here with the listing filled in. See [CONTRIBUTING.md](C
 | --- | --- |
 | `packages/<publisher>/<name>/<version>.json` | One listing per published version |
 | `publishers/<id>.json` | A publisher's name and Ed25519 public keys |
-| `tools/registry.py` | Validation and index build |
+| `tools/registry.py` | Validation, index and landing page build |
+| `site-src/` | Landing page template, fonts and icon |
 
 - Packages are hosted by their authors and pinned here by SHA-256 and size.
 - Every version must be signed with a key registered for its publisher.

@@ -26,7 +26,6 @@ jobs:
       - name: Build index.json
         run: |
           python3 tools/registry.py index site/index.json
-          cp README.md site/README.md
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

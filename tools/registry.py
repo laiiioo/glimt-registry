@@ -4,7 +4,8 @@
   registry.py check                 every listing and publisher file is well formed
   registry.py check --download      also downloads each new zip and checks hash, size and manifest
   registry.py changed BASE          checks only listings added since git ref BASE (pull requests)
-  registry.py index OUT             writes the index.json the Glimt Hub reads
+  registry.py index OUT             writes the index.json the Glimt Hub reads, and the
+                                    landing page and its files beside it
 
 Standard library only, so it runs anywhere Python 3.10+ does. The Glimt client verifies the
 Ed25519 signature again on every install; this script checks that the signing key is the one
@@ -13,10 +14,13 @@ the publisher registered.
 
 from __future__ import annotations
 
+import datetime
 import hashlib
+import html
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -30,6 +34,17 @@ NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 VERSION = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 KINDS = {"assets", "plugin", "game-code", "template", "shader", "behaviour"}
+KIND_LABELS = {
+    "assets": "Assets", "plugin": "Plugin", "game-code": "Game code",
+    "template": "Template", "shader": "Shader", "behaviour": "Behaviour",
+}
+SITE = ROOT / "site-src"
+FILTER_SCRIPT = """<script>
+const q=document.getElementById("q"),rows=[...document.querySelectorAll(".row")],n=document.getElementById("n");
+q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();let c=0;
+for(const r of rows){const s=!t||r.dataset.s.includes(t);r.hidden=!s;c+=s}
+n.textContent=c+(c===1?" package":" packages")});
+</script>"""
 LICENCES = {"MIT", "Apache-2.0", "MIT OR Apache-2.0", "CC0-1.0", "CC-BY-4.0"}
 LISTING_KEYS = {
     "id", "version", "description", "kind", "capabilities", "licence",
@@ -244,8 +259,63 @@ def index(out: Path) -> int:
     document = {"glimt_registry": FORMAT, "name": "Glimt Registry", "packages": rows}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {out} with {len(rows)} listing(s)")
+    write_page(out.parent, rows)
+    print(f"wrote {out} with {len(rows)} listing(s), and index.html")
     return 0
+
+
+def newest_per_package(rows: list[dict]) -> list[dict]:
+    newest: dict[str, dict] = {}
+    for row in rows:
+        kept = newest.get(row["id"])
+        if kept is None or version_key(row["version"]) > version_key(kept["version"]):
+            newest[row["id"]] = row
+    official_first = lambda r: ("official" not in r.get("tags", []), r["id"])
+    return sorted(newest.values(), key=official_first)
+
+
+def package_row(row: dict) -> str:
+    e = html.escape
+    publisher, name = row["id"].split("/", 1)
+    badge = '<span class="badge">Official</span>' if "official" in row.get("tags", []) else ""
+    kind = KIND_LABELS.get(row.get("kind", "assets"), "Assets")
+    meta = f"{kind} by {publisher}"
+    if row.get("description"):
+        meta += f". {row['description']}"
+    search = " ".join([row["id"], row.get("description", ""), kind, *row.get("tags", [])]).lower()
+    return (
+        f'<div class="row" data-s="{e(search)}">'
+        f'<div class="name">{e(name)}{badge}</div>'
+        f'<div class="version">{e(row["version"])}</div>'
+        f'<div class="meta" title="{e(meta)}">{e(meta)}</div>'
+        f'<div class="id">{e(row["id"])}</div></div>'
+    )
+
+
+def write_page(folder: Path, rows: list[dict]) -> None:
+    packages = newest_per_package(rows)
+    if packages:
+        count = f"{len(packages)} package" + ("" if len(packages) == 1 else "s")
+        body = (
+            '<div class="bar"><span class="count" id="n">' + count + "</span>"
+            '<input id="q" type="search" placeholder="Search packages" aria-label="Search packages"></div>'
+            '<div class="list">' + "".join(package_row(r) for r in packages) + "</div>"
+        )
+        script = FILTER_SCRIPT
+    else:
+        body = (
+            '<div class="bar"><span class="count">0 packages</span></div>'
+            '<div class="list"><p class="empty">Nothing published yet. '
+            '<a href="https://github.com/laiiioo/glimt-registry/blob/main/CONTRIBUTING.md">'
+            "Publish the first package</a>.</p></div>"
+        )
+        script = ""
+    updated = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    page = (SITE / "page.html").read_text(encoding="utf-8")
+    page = page.replace("{{BODY}}", body).replace("{{SCRIPT}}", script).replace("{{UPDATED}}", updated)
+    (folder / "index.html").write_text(page, encoding="utf-8")
+    shutil.copy(SITE / "favicon.svg", folder / "favicon.svg")
+    shutil.copytree(SITE / "fonts", folder / "fonts", dirs_exist_ok=True)
 
 
 def main(argv: list[str]) -> int:
