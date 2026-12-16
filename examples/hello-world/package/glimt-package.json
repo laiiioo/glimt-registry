@@ -1,0 +1,7 @@
+{
+  "name": "hello-world",
+  "version": "1.0.0",
+  "description": "The smallest editor plugin: says hello in the Console and adds a tip to Problems. Start your own from its source.",
+  "licence": "MIT",
+  "capabilities": ["editor-extension"]
+}

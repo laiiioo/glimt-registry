@@ -1,0 +1,13 @@
+{
+  "glimt_plugin": 1,
+  "name": "hello-world",
+  "version": "1.0.0",
+  "api": "0.1",
+  "entry": "hello_world.wasm",
+  "capabilities": ["log", "report"],
+  "commands": [
+    { "id": "hello", "title": "Say hello", "entry": "hello" },
+    { "id": "tip", "title": "Show a tip in Problems", "entry": "tip" }
+  ],
+  "limits": { "fuel": 1000000, "memory_pages": 32 }
+}
