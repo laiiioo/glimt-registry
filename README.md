@@ -1,32 +1,48 @@
 # Glimt Registry
 
-The package index behind the Marketplace in [Glimt](https://github.com/laiiioo/glimt): assets,
-plugins, shaders, templates and behaviours anyone can install into a Glimt project.
+[![Publish index](https://github.com/laiiioo/glimt-registry/actions/workflows/publish.yml/badge.svg)](https://github.com/laiiioo/glimt-registry/actions/workflows/publish.yml)
 
-The Hub reads the index from **https://laiiioo.github.io/glimt-registry/index.json** (Settings >
-Package registry can point a studio at its own). The command line reads it too:
+The official package registry for [Glimt](https://github.com/laiiioo/glimt). It lists assets,
+plugins, shaders, templates and behaviours that install into any Glimt project.
 
-```
+**Index:** `https://laiiioo.github.io/glimt-registry/index.json`
+
+## Installing packages
+
+Open **Marketplace** in Glimt Hub, or use the command line:
+
+```sh
 glimt pkg search official forest
 glimt pkg install official northpine/forest-pack
 ```
 
-## How it works
-
-- This repository holds one small listing file per published version:
-  `packages/<publisher>/<name>/<version>.json`. The package itself (a signed zip) is hosted by its
-  author, usually as a GitHub release asset, and pinned here by its SHA-256 and size.
-- Publishers are registered once in `publishers/<id>.json` with their Ed25519 public key. Every
-  version must be signed with a registered key, so nobody can publish under another name.
-- Installing copies the package into the project. Games keep building offline, and a package can
-  be switched off per project at any time.
-- On every pull request a check validates the listing, downloads the zip and compares its hash,
-  size, manifest and signing key. A maintainer merges, and the index is rebuilt and published to
-  GitHub Pages.
-- Published versions never change. A fix is a new version.
-- Packages from the `glimt` publisher are made by the Glimt project and shown as Official.
+Installed packages are copied into the project, so games build offline. Each package can be
+switched off per project.
 
 ## Publishing a package
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short: open the Hub's Marketplace, choose **Publish**,
-build the signed zip, upload it, and press **Open pull request on GitHub**.
+Open **Marketplace > Publish** in Glimt Hub, or run `glimt pkg submit`. Both build a signed zip
+and open a pull request here with the listing filled in. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## How it works
+
+| Path | Contents |
+| --- | --- |
+| `packages/<publisher>/<name>/<version>.json` | One listing per published version |
+| `publishers/<id>.json` | A publisher's name and Ed25519 public keys |
+| `tools/registry.py` | Validation and index build |
+
+- Packages are hosted by their authors and pinned here by SHA-256 and size.
+- Every version must be signed with a key registered for its publisher.
+- Each pull request is checked automatically, then reviewed and merged by a maintainer.
+- Published versions never change; fixes ship as new versions.
+- Packages from the `glimt` publisher are made by the Glimt project and marked Official.
+
+## Reporting a package
+
+Open an [issue](https://github.com/laiiioo/glimt-registry/issues) naming the package and the
+problem. Packages that misstate what they do are removed.
+
+## License
+
+The registry's tools and metadata are [MIT](LICENSE). Each package carries its own licence.
