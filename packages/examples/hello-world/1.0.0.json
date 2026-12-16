@@ -1,0 +1,12 @@
+{
+  "id": "examples/hello-world",
+  "version": "1.0.0",
+  "description": "The smallest editor plugin: says hello in the Console and adds a tip to Problems. Start your own from its source.",
+  "kind": "plugin",
+  "capabilities": ["editor-extension"],
+  "licence": "MIT",
+  "download": "https://raw.githubusercontent.com/laiiioo/glimt-registry/main/examples/hello-world/release/hello-world-1.0.0.zip",
+  "sha256": "4e6f3bbf6804f6c3efdd0d371e6029ec6052fadf4de6da5fe6c0fb20b71b0e86",
+  "size_bytes": 1441,
+  "tags": ["starter", "example"]
+}
